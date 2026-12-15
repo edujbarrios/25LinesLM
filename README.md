@@ -2,68 +2,57 @@
 
 **Build, train and run a language model from scratch in just 25 lines of Python.**
 
-25LinesLM is an open-source, configurable decoder-only Transformer trained entirely on CPU. Its first experiment, **Geo**, learns to generate the capital, international calling code and time zones of a country from a tiny dataset.
-
-The [25-line core](src/lineslm/core.py) contains UTF-8 byte encoding, model architecture, next-byte training with AdamW and autoregressive generation. It uses PyTorch primitives, but no pretrained weights or prebuilt Transformer models. Dataset preparation, checkpoint storage, evaluation and HTTP serving are outside the 25-line limit.
+25LinesLM is an open-source, configurable decoder-only Transformer trained entirely on CPU. [The 25-line core](src/lineslm/core.py) contains UTF-8 byte encoding, architecture, next-byte training with AdamW and autoregressive generation. No pretrained weights, prebuilt Transformer models or retrieval at inference. Dataset preparation, checkpoint storage, evaluation and HTTP serving are outside the 25-line limit.
 
 ## 1. Geo dataset
 
-The source dataset is [datasets/geo/facts.json](datasets/geo/facts.json). It contains eight countries, with country names, capital labels and questions in English.
+[Geo World](datasets/geo/facts.json) covers 197 countries/entities: 193 UN members, two UN observers, Taiwan and Kosovo. It includes English country and capital names, international calling codes and IANA time zones with UTC offsets.
 
-| Country | Capital | Calling code | IANA time zones |
+| Country | Capital | Code | Time zones and offsets (January / July 2026) |
 |---|---|---|---|
-| Spain | Madrid | +34 | Europe/Madrid, Africa/Ceuta, Atlantic/Canary |
-| Portugal | Lisbon | +351 | Europe/Lisbon, Atlantic/Madeira, Atlantic/Azores |
-| Ecuador | Quito | +593 | America/Guayaquil, Pacific/Galapagos |
-| New Zealand | Wellington | +64 | Pacific/Auckland, Pacific/Chatham |
-| Japan | Tokyo | +81 | Asia/Tokyo |
-| Italy | Rome | +39 | Europe/Rome |
-| India | New Delhi | +91 | Asia/Kolkata |
-| Colombia | Bogota | +57 | America/Bogota |
+| Spain | Madrid | +34 | Africa/Ceuta, Europe/Madrid: UTC+01:00 / UTC+02:00; Atlantic/Canary: UTC+00:00 / UTC+01:00 |
+| India | New Delhi | +91 | Asia/Kolkata: UTC+05:30 |
+| Nepal | Kathmandu | +977 | Asia/Kathmandu: UTC+05:45 |
+| Japan | Tokyo | +81 | Asia/Tokyo: UTC+09:00 |
 
-Each JSON key is a country name. Its value is a string containing three pipe-separated fields: capital, calling code and comma-separated IANA time-zone identifiers.
+Each JSON value contains three pipe-separated fields: capital(s), calling code and offset groups.
 
 ```json
 {
-  "Spain": "Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary",
-  "Ecuador": "Quito|+593|America/Guayaquil,Pacific/Galapagos"
+  "Spain": "Madrid|+34|UTC+01:00/UTC+02:00:Africa/Ceuta,Europe/Madrid;UTC+00:00/UTC+01:00:Atlantic/Canary",
+  "India": "New Delhi|+91|UTC+05:30:Asia/Kolkata",
+  "Nepal": "Kathmandu|+977|UTC+05:45:Asia/Kathmandu"
 }
 ```
 
-The [training script](experiments/train_geo.py) turns each fact into 14 different English questions with the same complete answer. Each training record has the format:
+Offsets are evaluated on January 15 and July 15, 2026, at 12:00 UTC. When the offsets differ, both are shown in that order; otherwise one is shown. A group can contain several zones with identical offset pairs. These are snapshots, not a live clock or exhaustive daylight-saving rules. See the [dataset card](datasets/geo/README.md) for sources, scope, schema, licensing and regeneration.
+
+The [training script](experiments/train_geo.py) produces 14 question templates per country, using the same full answer after the > separator:
 
 ```text
-question >capital|calling_code|timezone1,timezone2,...
+Capital of Spain? >Madrid|+34|UTC+01:00/UTC+02:00:Africa/Ceuta,Europe/Madrid;UTC+00:00/UTC+01:00:Atlantic/Canary
+What is the capital of India? >New Delhi|+91|UTC+05:30:Asia/Kolkata
 ```
 
-For example:
+| Dataset | Size |
+|---|---:|
+| Country/entity profiles | 197 |
+| Country-to-zone assignments | 353 |
+| Training records | 2,758 |
+| Training corpus | 243,297 bytes |
+| Longest training record | 800 bytes |
+| Seen evaluation prompts available | 197 |
+| Held-out wording prompts available | 591 |
 
-```text
-Capital of Spain? >Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary
-Facts about Ecuador? >Quito|+593|America/Guayaquil,Pacific/Galapagos
-```
+## 2. Train on CPU
 
-Each record ends with a newline. The model learns to generate the complete country profile after the question and the greater-than separator, even when the question asks about only one field.
-
-| Dataset split | Examples | Purpose |
-|---|---:|---|
-| Training (8 countries × 14 templates) | 112 | Learn country facts and question patterns |
-| Seen-prompt evaluation | 8 | Measure recall of training examples |
-| Held-out evaluation (8 countries × 3 different templates) | 24 | Measure generalization to new question wording |
-
-The training corpus is **7,278 UTF-8 bytes** (approximately 7.3 KB). The held-out templates are not included in training. All eight countries are known to the model; this does not evaluate unseen countries.
-
-Sources: CountryInfo, English capital labels and IANA identifiers obtained through pytz. See the [dataset card](datasets/geo/README.md) for provenance and licensing. Several IANA zones may share the same UTC offset; dependent territories are not exhaustively represented.
-
-## 2. Train Geo on CPU
-
-Requires Python 3.10+ and PyTorch. From the repository root:
+Python 3.10+ and PyTorch:
 
 ```bash
 git clone https://github.com/edujbarrios/25LinesLM.git
 cd 25LinesLM
 python -m venv .venv
-# Activate: source .venv/bin/activate (Linux/macOS)
+# Linux/macOS: source .venv/bin/activate
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e .
@@ -72,43 +61,25 @@ python experiments/train_geo.py
 
 On macOS, use the standard PyTorch distribution if a CPU-index wheel is unavailable.
 
-The default experiment uses [configs/geo.json](configs/geo.json):
-
-| Setting | Value |
+| Setting | Default |
 |---|---:|
-| Embedding dimension (d) | 48 |
-| Attention heads (h) | 4 |
-| Transformer blocks (n) | 2 |
-| Context length (c) | 96 bytes |
-| Feed-forward expansion (f) | 2 |
-| Trainable parameters | 54,912 |
-| Training steps | 1,100 |
-| Batch size | 12 |
-| Learning rate | 0.003 |
-| Random seed | 42 |
-| CPU threads | 3 |
+| Embedding dimension / heads / blocks | 48 / 4 / 2 |
+| Context / FFN expansion | 800 bytes / 2 |
+| Trainable parameters | 88,704 |
+| Steps / batch size | 4,000 / 4 |
+| Learning rate / seed / CPU threads | 0.003 / 42 / 3 |
 
-The model starts with randomly initialized weights. It encodes each record as UTF-8 bytes, pads records to a fixed length, predicts the next byte using causal attention and updates its weights using cross-entropy loss and AdamW. Padding is ignored by the loss.
-
-To change the training budget:
+The model starts from random weights and learns next-byte prediction with cross-entropy and AdamW; padding is ignored. The larger context accommodates the longest profiles without changing the neural core. This setup is an initial CPU baseline, not a verified optimum.
 
 ```bash
-python experiments/train_geo.py --steps 1100 --batch 12 --lr 0.003 --seed 42 --threads 3
+python experiments/train_geo.py --steps 4000 --batch 4 --threads 3
+# Evaluate every country (slower):
+python experiments/train_geo.py --eval-countries 0
 ```
 
-Use a different JSON architecture configuration with the optional `--config` argument. The embedding dimension must be divisible by the number of attention heads, and the context must accommodate the training records.
-
-Training creates three files in `runs/geo/`:
-
-| File | Contents |
-|---|---|
-| corpus.txt | Generated training records |
-| geo.pt | Architecture configuration and trained weights |
-| results.json | Evaluation outputs, exact-match metrics, configuration, runtime and corpus hash |
+The default evaluation is an eight-country subset (8 seen and 24 held-out questions). Full evaluation tests 197 seen and 591 held-out questions. Both splits contain facts learned during training; the held-out split tests new wording, not new countries. The script writes `runs/geo/corpus.txt`, `geo.pt` (weights and configuration), and `results.json` (all evaluated outputs, exact-match scores, timing and corpus hash).
 
 ## 3. Run inference
-
-Load the checkpoint generated in the previous step:
 
 ```python
 import torch
@@ -118,35 +89,28 @@ checkpoint = torch.load("runs/geo/geo.pt", map_location="cpu", weights_only=True
 model = LM(**checkpoint["config"])
 model.load_state_dict(checkpoint["state_dict"])
 model.eval()
-
-print(model.generate("Capital of Spain? >", steps=64))
+print(model.generate("Capital of Spain? >", steps=128))
 ```
 
-Expected output:
+Target output:
 
 ```text
-Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary
+Madrid|+34|UTC+01:00/UTC+02:00:Africa/Ceuta,Europe/Madrid;UTC+00:00/UTC+01:00:Atlantic/Canary
 ```
 
-The answer is generated from learned weights, without querying the dataset, a search engine or a remote API.
-
-For optional local OpenAI-style HTTP inference, install the API extra and start the server after training:
+For countries with many zones, allow up to 768 generated bytes. The local OpenAI-style adapter is optional:
 
 ```bash
 python -m pip install -e ".[api]"
 python -m uvicorn lineslm.api:app_factory --factory --host 127.0.0.1 --port 8000
 ```
 
-Use model ID `25lineslm-geo` with `POST /v1/chat/completions`, a single user message, temperature 0 and a maximum of 64 generated bytes. The local adapter supports a limited, non-streaming subset of the OpenAI API and does not call OpenAI.
+Send a single user message to POST /v1/chat/completions with model `25lineslm-geo`, temperature 0 and max_tokens up to 768 for long profiles. The adapter uses the trained weights locally; max_tokens counts bytes.
 
-## 4. Experimental results
+## 4. Results and limitations
 
-The English dataset must be trained from scratch. Run the training command above to generate fresh metrics in `runs/geo/results.json`; the [Geo workflow](https://github.com/edujbarrios/25LinesLM/actions/workflows/geo.yml) also runs the experiment and produces downloadable artifacts.
-
-Exact match requires all three fields of the answer to match the reference string. The earlier Spanish-language prototype is preserved in [Git history](https://github.com/edujbarrios/25LinesLM/blob/0a8f90847dd9af3e93c311af1da5cd8c8fdcd282/results/geo-prototype.json), but its scores do not apply to this English dataset.
-
-The model can hallucinate or produce malformed answers on new prompts. It is an educational experiment, not an authoritative geographic service.
+Run the experiment to obtain fresh results for the worldwide dataset. No accuracy or runtime is claimed for this version until measured. Training and evaluation cost increase with context length; the original small-dataset results do not apply. This is an experimental factual-memory task, not a reliable geographic service.
 
 ## License
 
-[MIT](LICENSE) for project code. See the [dataset card](datasets/geo/README.md) and [model card](MODEL_CARD.md) for data and model licensing, sources and limitations. Third-party dependencies retain their respective licenses.
+[MIT](LICENSE) for code. [ODbL 1.0](datasets/geo/LICENSE-ODbL.md) for the derived Geo database; see [dataset attribution](datasets/geo/README.md) and [model card](MODEL_CARD.md). All source data and training instructions are public.

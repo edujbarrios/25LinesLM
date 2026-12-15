@@ -20,7 +20,7 @@ class Request(BaseModel):
     model: str
     messages: list[Message] = Field(min_length=1, max_length=1)
     temperature: Literal[0] = 0
-    max_tokens: int = Field(default=64, ge=1, le=256)
+    max_tokens: int = Field(default=128, ge=1, le=1024)
     stream: Literal[False] = False
 
 def create_app(model: LM, model_id: str = "25lineslm-geo") -> FastAPI:
