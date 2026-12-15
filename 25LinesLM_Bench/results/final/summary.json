@@ -1,0 +1,65 @@
+{
+  "config": {
+    "d": 96,
+    "h": 4,
+    "n": 2,
+    "c": 800,
+    "f": 2
+  },
+  "parameters": 251136,
+  "corpus_sha256": "1b8ad965aa03a16aec1e8f553e4bacd5068e065c76b35646ab16c1557e10c874",
+  "checkpoint_sha256": "a0b2ab0e4e70d1ce165e69673d66c46ae97deaed07d68090b49045f6050727de",
+  "torch": "2.10.0+cpu",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "threads": 3,
+  "batch": 32,
+  "max_new_bytes": 768,
+  "evaluation_seconds": 13.293031377999796,
+  "peak_process_rss_kib": 327196,
+  "decoding_equivalence_checks": 16,
+  "cached": false,
+  "summary": {
+    "seen": {
+      "total": 197,
+      "exact": 167,
+      "capital": 177,
+      "calling_code": 177,
+      "zones": 172,
+      "offsets": 179,
+      "zone_offset_pairs": 172,
+      "valid_format": 194,
+      "mean_zone_recall": 0.8801063572637177,
+      "mean_zone_precision": 0.8807106598984772
+    },
+    "held_out": {
+      "total": 591,
+      "exact": 263,
+      "capital": 320,
+      "calling_code": 331,
+      "zones": 308,
+      "offsets": 355,
+      "zone_offset_pairs": 302,
+      "valid_format": 550,
+      "mean_zone_recall": 0.5286238014664411,
+      "mean_zone_precision": 0.5296108291032149
+    },
+    "all": {
+      "total": 788,
+      "exact": 430,
+      "capital": 497,
+      "calling_code": 508,
+      "zones": 480,
+      "offsets": 534,
+      "zone_offset_pairs": 474,
+      "valid_format": 744,
+      "mean_zone_recall": 0.6164944404157602,
+      "mean_zone_precision": 0.6173857868020305
+    }
+  },
+  "predictions_csv_sha256": "78f0880abd0ca3e40dbc0a1ec8bec5b8fe1cb0a7d77058c0126ae663d2a5f84d",
+  "predictions_csv_bytes": 156474,
+  "identical_to_previous_predictions": true,
+  "core_git_blob": "31eb1eebe46218be95339842b2147c81ee93a0a2",
+  "benchmark_git_blob": "99bf94540b965c0c175f2086abee9e932c73c62e",
+  "evaluated_commit": "95c21735f8cf37906e7cec6719684d168fe539a9"
+}

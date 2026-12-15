@@ -142,17 +142,9 @@ Tokyo|+81|UTC+09:00:Asia/Tokyo
 
 Actual output depends on the trained checkpoint. The adapter exposes `GET /v1/models` and `POST /v1/chat/completions`, supporting a single user message, greedy generation and non-streaming responses. `max_tokens` counts UTF-8 bytes; use up to 768 for long country profiles. The SDK connects only to the local server: no OpenAI account or real API key is required. The server has no authentication and should remain bound to loopback.
 
-## Benchmark
+## Final benchmark
 
-The optimized model was trained **from scratch on CPU** using the unchanged 197-country corpus and evaluated on the same 788 prompts as the original baseline. The [benchmark directory](25LinesLM_Bench/README.md) contains the protocol, recorded metrics and scripts.
-
-| Run | Parameters | Steps | Full profile (788) | Capital (788) | Held-out loss (nats/byte) |
-|---|---:|---:|---:|---:|---:|
-| Original baseline | 88,704 | 4,000 | 0/788 (0.00%) | 0/788 (0.00%) | 1.4450 |
-| Optimized (selected) | 251,136 | 4,000 | 430/788 (54.57%) | 497/788 (63.07%) | 0.5389 |
-| Extended training | 251,136 | 6,000 | 399/788 (50.63%) | 491/788 (62.31%) | 0.5488 |
-
-### Selected checkpoint — 4,000 steps
+The selected 4,000-step checkpoint was evaluated again on CPU using the repository's original (non-cached) evaluator, all 197 country profiles and 788 greedy prompts. The repeated run produced **identical predictions for all 788 prompts** (matching CSV SHA-256). Sixteen direct-core decoding checks also passed.
 
 | Metric | Seen (197) | Held-out wording (591) | Overall (788) |
 |---|---:|---:|---:|
@@ -164,30 +156,22 @@ The optimized model was trained **from scratch on CPU** using the unchanged 197-
 | Zone-to-offset mapping | 172/197 (87.31%) | 302/591 (51.10%) | 474/788 (60.15%) |
 | Syntactically valid profile | 194/197 (98.48%) | 550/591 (93.06%) | 744/788 (94.42%) |
 
-| Computational metric | Measured value |
+| Training and evaluation | Measured value |
 |---|---:|
-| CPU training time (2 threads) | 115.56 s |
-| Full benchmark time (3 threads, original evaluator) | 18.68 s |
-| Benchmark peak process RSS | 319.01 MiB |
 | Trainable parameters | 251,136 |
-| Core implementation | 25 physical lines |
+| Training time (2 CPU threads; original selected run) | 115.56 s |
+| Final benchmark time (3 CPU threads) | 13.29 s |
+| Benchmark peak process RSS | 319.53 MiB |
 | Training answer-byte loss | 0.2757 nats/byte |
 | Held-out answer-byte loss | 0.5389 nats/byte |
 | Held-out byte perplexity | 1.7141 |
+| Core implementation | 25 physical lines |
 
-A cached benchmark independently reproduced all 788 original-evaluator outputs byte-for-byte. The 6,000-step continuation reduced training loss but worsened held-out generation; therefore the 4,000-step checkpoint is selected. Training times across the historical baseline and optimized run are not a controlled hardware comparison.
+See [final benchmark metrics](25LinesLM_Bench/results/final/summary.json), [training metadata](25LinesLM_Bench/results/optimized-4000/training.json), [loss results](25LinesLM_Bench/results/optimized-4000/loss.json) and the [benchmark documentation](25LinesLM_Bench/README.md) for historical comparisons and the full protocol.
 
-Examples of actual correct generations from the selected checkpoint:
+All countries appear in training. Held-out questions test new wording, not unseen facts; the same split was previously used to select the training budget. This is a reproducibility check, not an independent test. The model still makes factual errors.
 
-```text
-Capital of Japan? >Tokyo|+81|UTC+09:00:Asia/Tokyo
-Capital of Nepal? >Kathmandu|+977|UTC+05:45:Asia/Kathmandu
-Capital of India? >New Delhi|+91|UTC+05:30:Asia/Kolkata
-```
-
-All countries occur in training. Held-out prompts test new wording, not unseen facts. Because both budgets were compared on the same held-out split, the reported selected score is descriptive, not an independent final-test estimate. The model still makes factual errors, especially for complex profiles and novel wording. Lower teacher-forced loss does not guarantee correct free generation.
-
-Reproduce:
+Reproduce the training and complete evaluation (which writes every prediction to CSV):
 
 ```bash
 python experiments/train_geo.py --steps 4000 --batch 12 --threads 2

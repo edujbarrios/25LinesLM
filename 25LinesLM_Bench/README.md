@@ -1,5 +1,21 @@
 # 25LinesLM Bench
 
+## Final reproducibility run
+
+[Final measured results](results/final/summary.json) — repeated the selected 4,000-step checkpoint using the non-cached evaluator, 3 CPU threads, batch 32, 768-byte generation cap. All 788 predictions match the previous run byte-for-byte; 16 direct-core checks passed. Evaluation took 13.29 seconds, with peak process RSS 327,196 KiB. No retraining was performed in this repetition.
+
+| Metric | Seen (197) | Held-out wording (591) | Overall (788) |
+|---|---:|---:|---:|
+| Exact full profile | 167/197 (84.77%) | 263/591 (44.50%) | 430/788 (54.57%) |
+| Capital | 177/197 (89.85%) | 320/591 (54.15%) | 497/788 (63.07%) |
+| Calling code | 177/197 (89.85%) | 331/591 (56.01%) | 508/788 (64.47%) |
+| IANA zone set | 172/197 (87.31%) | 308/591 (52.12%) | 480/788 (60.91%) |
+| UTC offset-pair set | 179/197 (90.86%) | 355/591 (60.07%) | 534/788 (67.77%) |
+| Zone-to-offset mapping | 172/197 (87.31%) | 302/591 (51.10%) | 474/788 (60.15%) |
+| Syntactically valid profile | 194/197 (98.48%) | 550/591 (93.06%) | 744/788 (94.42%) |
+
+The full prediction CSV can be regenerated with the command below. Its SHA-256 is `78f0880abd0ca3e40dbc0a1ec8bec5b8fe1cb0a7d77058c0126ae663d2a5f84d`. The run verifies reproducibility, not independent generalization.
+
 ## Optimized Geo World experiment (selected)
 
 Same Geo World corpus and same 788 prompts. The optimized model is initialized from scratch with 96-dimensional embeddings, 4 attention heads, 2 blocks, FFN expansion 2, context 800, batch 12, seed 42 and 2 CPU threads. Embeddings use random normal std 0.1; records are grouped by length and dynamically padded, and loss is masked before the > separator. AdamW resets every 500 steps. Learning rates: 0.003 for steps 1–2,000, 0.0015 for steps 2,001–4,000. The continuation uses 0.00075 through step 6,000 and resets RNG to 43 before the third phase. No previous baseline weights are loaded.
