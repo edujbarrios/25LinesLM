@@ -1,5 +1,9 @@
 # Geo World v1
 
+**Dataset creator:** [Eduardo J. Barrios (edujbarrios)](https://github.com/edujbarrios).
+
+Geo World was created for 25LinesLM by compiling and transforming openly licensed source data into a compact, reproducible language-model training dataset. The original source providers retain their attribution and applicable licenses.
+
 The open dataset contains 197 English-language country/entity profiles: 193 UN member states, the Holy See (Vatican City) and Palestine (UN observers), plus Taiwan and Kosovo. This is a practical dataset scope, not a statement on recognition. Dependent territories are not included as separate profiles, and overseas zones listed under other territory codes are not included in the parent country's record.
 
 ## Format
