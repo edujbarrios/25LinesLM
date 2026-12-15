@@ -48,7 +48,7 @@ Training takes newline-terminated text records, not a directory or dataset servi
 
 The Geo experiment uses eight country facts with Spanish question templates, including countries with multiple IANA time-zone identifiers. It generates 112 training examples and evaluates 8 seen and 24 held-out-template prompts. The result file records every response, exact match, time, seed, parameter count and corpus hash. This is a factual-memory and paraphrase experiment, not a general-purpose chatbot. A lookup table is a stronger practical baseline for this specific task.
 
-`python experiments/train_geo.py --steps 1100 --seed 42` writes `runs/geo/{corpus.txt,geo.pt,results.json}`. The trained weights can be regenerated locally; no checkpoint is embedded in the source tree. No numerical performance claim is made for this initial repository until the experiment is run.
+`python experiments/train_geo.py --steps 1100 --seed 42` writes `runs/geo/{corpus.txt,geo.pt,results.json}`. The trained weights can be regenerated locally; no checkpoint is embedded in the source tree. A [historical local prototype run](results/geo-prototype.json) using the identical core achieved 8/8 exact matches on seen prompts and 10/24 on held-out templates (54,912 parameters; 7,308 training bytes; 21.99 s on 3 CPU threads). All responses, including failures, are recorded. These numbers are not a CI result and do not establish factual reliability.
 
 ## Local API
 

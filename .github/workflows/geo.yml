@@ -1,6 +1,14 @@
 name: Reproduce Geo
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/lineslm/core.py'
+      - 'datasets/geo/**'
+      - 'configs/geo.json'
+      - 'experiments/train_geo.py'
+      - '.github/workflows/geo.yml'
 permissions:
   contents: read
 jobs:
