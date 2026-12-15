@@ -8,29 +8,29 @@ The [25-line core](src/lineslm/core.py) contains UTF-8 byte encoding, model arch
 
 ## 1. Geo dataset
 
-The source dataset is [datasets/geo/facts.json](datasets/geo/facts.json). It contains eight countries, with questions and capital names in Spanish.
+The source dataset is [datasets/geo/facts.json](datasets/geo/facts.json). It contains eight countries, with country names, capital labels and questions in English.
 
 | Country | Capital | Calling code | IANA time zones |
 |---|---|---|---|
-| España | Madrid | +34 | Europe/Madrid, Africa/Ceuta, Atlantic/Canary |
-| Portugal | Lisboa | +351 | Europe/Lisbon, Atlantic/Madeira, Atlantic/Azores |
+| Spain | Madrid | +34 | Europe/Madrid, Africa/Ceuta, Atlantic/Canary |
+| Portugal | Lisbon | +351 | Europe/Lisbon, Atlantic/Madeira, Atlantic/Azores |
 | Ecuador | Quito | +593 | America/Guayaquil, Pacific/Galapagos |
-| Nueva Zelanda | Wellington | +64 | Pacific/Auckland, Pacific/Chatham |
-| Japón | Tokio | +81 | Asia/Tokyo |
-| Italia | Roma | +39 | Europe/Rome |
-| India | Nueva Delhi | +91 | Asia/Kolkata |
-| Colombia | Bogotá | +57 | America/Bogota |
+| New Zealand | Wellington | +64 | Pacific/Auckland, Pacific/Chatham |
+| Japan | Tokyo | +81 | Asia/Tokyo |
+| Italy | Rome | +39 | Europe/Rome |
+| India | New Delhi | +91 | Asia/Kolkata |
+| Colombia | Bogota | +57 | America/Bogota |
 
 Each JSON key is a country name. Its value is a string containing three pipe-separated fields: capital, calling code and comma-separated IANA time-zone identifiers.
 
 ```json
 {
-  "España": "Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary",
+  "Spain": "Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary",
   "Ecuador": "Quito|+593|America/Guayaquil,Pacific/Galapagos"
 }
 ```
 
-The [training script](experiments/train_geo.py) turns each fact into 14 different Spanish questions with the same complete answer. Each training record has the format:
+The [training script](experiments/train_geo.py) turns each fact into 14 different English questions with the same complete answer. Each training record has the format:
 
 ```text
 question >capital|calling_code|timezone1,timezone2,...
@@ -39,8 +39,8 @@ question >capital|calling_code|timezone1,timezone2,...
 For example:
 
 ```text
-Capital de España? >Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary
-Datos de Ecuador? >Quito|+593|America/Guayaquil,Pacific/Galapagos
+Capital of Spain? >Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary
+Facts about Ecuador? >Quito|+593|America/Guayaquil,Pacific/Galapagos
 ```
 
 Each record ends with a newline. The model learns to generate the complete country profile after the question and the greater-than separator, even when the question asks about only one field.
@@ -51,9 +51,9 @@ Each record ends with a newline. The model learns to generate the complete count
 | Seen-prompt evaluation | 8 | Measure recall of training examples |
 | Held-out evaluation (8 countries × 3 different templates) | 24 | Measure generalization to new question wording |
 
-The training corpus is **7,308 UTF-8 bytes** (approximately 7.3 KB). The held-out templates are not included in training. All eight countries are known to the model; this does not evaluate unseen countries.
+The training corpus is **7,278 UTF-8 bytes** (approximately 7.3 KB). The held-out templates are not included in training. All eight countries are known to the model; this does not evaluate unseen countries.
 
-Sources: CountryInfo, manually localized capital names and IANA identifiers obtained through pytz. See the [dataset card](datasets/geo/README.md) for provenance and licensing. Several IANA zones may share the same UTC offset; dependent territories are not exhaustively represented.
+Sources: CountryInfo, English capital labels and IANA identifiers obtained through pytz. See the [dataset card](datasets/geo/README.md) for provenance and licensing. Several IANA zones may share the same UTC offset; dependent territories are not exhaustively represented.
 
 ## 2. Train Geo on CPU
 
@@ -119,7 +119,7 @@ model = LM(**checkpoint["config"])
 model.load_state_dict(checkpoint["state_dict"])
 model.eval()
 
-print(model.generate("Capital de España? >", steps=64))
+print(model.generate("Capital of Spain? >", steps=64))
 ```
 
 Expected output:
@@ -141,15 +141,11 @@ Use model ID `25lineslm-geo` with `POST /v1/chat/completions`, a single user mes
 
 ## 4. Experimental results
 
-[Recorded prototype run](results/geo-prototype.json), before repository packaging:
+The English dataset must be trained from scratch. Run the training command above to generate fresh metrics in `runs/geo/results.json`; the [Geo workflow](https://github.com/edujbarrios/25LinesLM/actions/workflows/geo.yml) also runs the experiment and produces downloadable artifacts.
 
-| Metric | Result |
-|---|---:|
-| Training time (3 CPU threads) | 21.99 s |
-| Exact match on seen questions | 8/8 (100%) |
-| Exact match on held-out question templates | 10/24 (41.7%) |
+Exact match requires all three fields of the answer to match the reference string. The earlier Spanish-language prototype is preserved in [Git history](https://github.com/edujbarrios/25LinesLM/blob/0a8f90847dd9af3e93c311af1da5cd8c8fdcd282/results/geo-prototype.json), but its scores do not apply to this English dataset.
 
-Exact match requires all fields of the answer to match the reference string. The model learns the training facts but can hallucinate or produce malformed answers on new prompts. It is an educational experiment, not an authoritative geographic service. Timing and scores may vary between runs; reproduce the experiment to obtain your own results.
+The model can hallucinate or produce malformed answers on new prompts. It is an educational experiment, not an authoritative geographic service.
 
 ## License
 

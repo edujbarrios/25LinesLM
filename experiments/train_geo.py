@@ -11,14 +11,22 @@ from lineslm import LM
 
 ROOT = Path(__file__).resolve().parents[1]
 TRAIN = [
-    "Capital de {}? >", "Datos de {}? >", "Ficha de {}? >", "Info de {}? >",
-    "Cual es la capital de {}? >", "¿Cuál es la capital de {}? >",
-    "Dime la capital de {} >", "Informacion de {} >", "Que sabes de {}? >",
-    "Dame los datos de {} >", "Cual es el prefijo de {}? >",
-    "Husos horarios de {}? >", "Capital y prefijo de {} >",
-    "{}: capital, prefijo y husos >",
+    "Capital of {}? >",
+    "Facts about {}? >",
+    "Profile of {}? >",
+    "Info on {}? >",
+    "What is the capital of {}? >",
+    "What is {}'s capital? >",
+    "Tell me the capital of {} >",
+    "Information about {} >",
+    "What do you know about {}? >",
+    "Give me the facts about {} >",
+    "Calling code of {}? >",
+    "Time zones in {}? >",
+    "Capital and code of {} >",
+    "{}: capital, code, time zones >",
 ]
-HELD_OUT = ["Dime los datos de {} >", "¿Cuál es el prefijo de {}? >", "Capital y husos de {} >"]
+HELD_OUT = ["Tell me about {} >","Which code does {} use? >","Capital and time zones of {} >"]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -49,7 +57,7 @@ def main():
     model.eval()
     torch.save({"config": config, "state_dict": model.state_dict()}, args.output / "geo.pt")
     result = {
-        "config": config, "seed": args.seed, "steps": args.steps, "batch": args.batch,
+        "dataset_language": "en", "config": config, "seed": args.seed, "steps": args.steps, "batch": args.batch,
         "lr": args.lr, "threads": args.threads, "parameters": sum(p.numel() for p in model.parameters()),
         "train_seconds": elapsed, "records": len(records), "corpus_bytes": len(corpus),
         "corpus_sha256": hashlib.sha256(corpus).hexdigest(),

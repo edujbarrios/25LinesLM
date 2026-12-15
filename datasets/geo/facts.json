@@ -1,10 +1,10 @@
 {
-  "España": "Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary",
-  "Portugal": "Lisboa|+351|Europe/Lisbon,Atlantic/Madeira,Atlantic/Azores",
+  "Spain": "Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary",
+  "Portugal": "Lisbon|+351|Europe/Lisbon,Atlantic/Madeira,Atlantic/Azores",
   "Ecuador": "Quito|+593|America/Guayaquil,Pacific/Galapagos",
-  "Nueva Zelanda": "Wellington|+64|Pacific/Auckland,Pacific/Chatham",
-  "Japón": "Tokio|+81|Asia/Tokyo",
-  "Italia": "Roma|+39|Europe/Rome",
-  "India": "Nueva Delhi|+91|Asia/Kolkata",
-  "Colombia": "Bogotá|+57|America/Bogota"
+  "New Zealand": "Wellington|+64|Pacific/Auckland,Pacific/Chatham",
+  "Japan": "Tokyo|+81|Asia/Tokyo",
+  "Italy": "Rome|+39|Europe/Rome",
+  "India": "New Delhi|+91|Asia/Kolkata",
+  "Colombia": "Bogota|+57|America/Bogota"
 }
