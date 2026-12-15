@@ -1,86 +1,156 @@
 # 25LinesLM
 
-**Build. Train. Generate. In 25 lines of Python.**
+**Build, train and run a language model from scratch in just 25 lines of Python.**
 
-A CPU-first, configurable decoder-only Transformer language model trained from scratch under an extreme source-code budget. An open experiment in software architecture, data efficiency and resource-constrained language modeling.
+25LinesLM is an open-source, configurable decoder-only Transformer trained entirely on CPU. Its first experiment, **Geo**, learns to generate the capital, international calling code and time zones of a country from a tiny dataset.
 
-[Core implementation](src/lineslm/core.py) · [Architecture](docs/ARCHITECTURE.md) · [Model card](MODEL_CARD.md) · [Dataset](datasets/geo/README.md)
+The [25-line core](src/lineslm/core.py) contains UTF-8 byte encoding, model architecture, next-byte training with AdamW and autoregressive generation. It uses PyTorch primitives, but no pretrained weights or prebuilt Transformer models. Dataset preparation, checkpoint storage, evaluation and HTTP serving are outside the 25-line limit.
 
-## The 25-line contract
+## 1. Geo dataset
 
-The core includes byte encoding, embeddings, causal attention, feed-forward blocks, weight tying, next-byte loss, optimizer updates and autoregressive generation. No pretrained weights, full Transformer imports, external neural helpers or remote inference. PyTorch provides the underlying tensor and neural primitives. Data preparation, testing, persistence, CLI orchestration and HTTP serving are intentionally outside the budget. The core uses long expressions to satisfy the physical line limit.
+The source dataset is [datasets/geo/facts.json](datasets/geo/facts.json). It contains eight countries, with questions and capital names in Spanish.
 
-## Quickstart (CPU)
+| Country | Capital | Calling code | IANA time zones |
+|---|---|---|---|
+| España | Madrid | +34 | Europe/Madrid, Africa/Ceuta, Atlantic/Canary |
+| Portugal | Lisboa | +351 | Europe/Lisbon, Atlantic/Madeira, Atlantic/Azores |
+| Ecuador | Quito | +593 | America/Guayaquil, Pacific/Galapagos |
+| Nueva Zelanda | Wellington | +64 | Pacific/Auckland, Pacific/Chatham |
+| Japón | Tokio | +81 | Asia/Tokyo |
+| Italia | Roma | +39 | Europe/Rome |
+| India | Nueva Delhi | +91 | Asia/Kolkata |
+| Colombia | Bogotá | +57 | America/Bogota |
 
-Python 3.10+. Install the CPU build of PyTorch for your platform (the command below is suitable for Linux/Windows).
+Each JSON key is a country name. Its value is a string containing three pipe-separated fields: capital, calling code and comma-separated IANA time-zone identifiers.
+
+```json
+{
+  "España": "Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary",
+  "Ecuador": "Quito|+593|America/Guayaquil,Pacific/Galapagos"
+}
+```
+
+The [training script](experiments/train_geo.py) turns each fact into 14 different Spanish questions with the same complete answer. Each training record has the format:
+
+```text
+question >capital|calling_code|timezone1,timezone2,...
+```
+
+For example:
+
+```text
+Capital de España? >Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary
+Datos de Ecuador? >Quito|+593|America/Guayaquil,Pacific/Galapagos
+```
+
+Each record ends with a newline. The model learns to generate the complete country profile after the question and the greater-than separator, even when the question asks about only one field.
+
+| Dataset split | Examples | Purpose |
+|---|---:|---|
+| Training (8 countries × 14 templates) | 112 | Learn country facts and question patterns |
+| Seen-prompt evaluation | 8 | Measure recall of training examples |
+| Held-out evaluation (8 countries × 3 different templates) | 24 | Measure generalization to new question wording |
+
+The training corpus is **7,308 UTF-8 bytes** (approximately 7.3 KB). The held-out templates are not included in training. All eight countries are known to the model; this does not evaluate unseen countries.
+
+Sources: CountryInfo, manually localized capital names and IANA identifiers obtained through pytz. See the [dataset card](datasets/geo/README.md) for provenance and licensing. Several IANA zones may share the same UTC offset; dependent territories are not exhaustively represented.
+
+## 2. Train Geo on CPU
+
+Requires Python 3.10+ and PyTorch. From the repository root:
 
 ```bash
 git clone https://github.com/edujbarrios/25LinesLM.git
 cd 25LinesLM
 python -m venv .venv
-# Activate the virtual environment before installing:
-# Linux/macOS: source .venv/bin/activate
+# Activate: source .venv/bin/activate (Linux/macOS)
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e ".[api,dev]"
-python -m pytest
+python -m pip install -e .
 python experiments/train_geo.py
 ```
 
-On macOS use the standard PyTorch distribution if a CPU-index wheel is unavailable. The project is not yet published on PyPI.
+On macOS, use the standard PyTorch distribution if a CPU-index wheel is unavailable.
 
-## Train your own model
+The default experiment uses [configs/geo.json](configs/geo.json):
+
+| Setting | Value |
+|---|---:|
+| Embedding dimension (d) | 48 |
+| Attention heads (h) | 4 |
+| Transformer blocks (n) | 2 |
+| Context length (c) | 96 bytes |
+| Feed-forward expansion (f) | 2 |
+| Trainable parameters | 54,912 |
+| Training steps | 1,100 |
+| Batch size | 12 |
+| Learning rate | 0.003 |
+| Random seed | 42 |
+| CPU threads | 3 |
+
+The model starts with randomly initialized weights. It encodes each record as UTF-8 bytes, pads records to a fixed length, predicts the next byte using causal attention and updates its weights using cross-entropy loss and AdamW. Padding is ignored by the loss.
+
+To change the training budget:
+
+```bash
+python experiments/train_geo.py --steps 1100 --batch 12 --lr 0.003 --seed 42 --threads 3
+```
+
+Use a different JSON architecture configuration with the optional `--config` argument. The embedding dimension must be divisible by the number of attention heads, and the context must accommodate the training records.
+
+Training creates three files in `runs/geo/`:
+
+| File | Contents |
+|---|---|
+| corpus.txt | Generated training records |
+| geo.pt | Architecture configuration and trained weights |
+| results.json | Evaluation outputs, exact-match metrics, configuration, runtime and corpus hash |
+
+## 3. Run inference
+
+Load the checkpoint generated in the previous step:
 
 ```python
 import torch
 from lineslm import LM
 
-torch.manual_seed(42)
-torch.set_num_threads(2)
-model = LM(d=32, h=4, n=2, c=64, f=2)
-model.fit(["wifi >network\n", "invoice >billing\n"], steps=400)
-print(model.generate("wifi >", steps=16))
+checkpoint = torch.load("runs/geo/geo.pt", map_location="cpu", weights_only=True)
+model = LM(**checkpoint["config"])
+model.load_state_dict(checkpoint["state_dict"])
+model.eval()
+
+print(model.generate("Capital de España? >", steps=64))
 ```
 
-Training takes newline-terminated text records, not a directory or dataset service. Each must fit in c+1 UTF-8 bytes; NUL is reserved for padding. Nonempty prompts are required. The model generates bytes, not subword tokens.
+Expected output:
 
-## Geo: first research task
+```text
+Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary
+```
 
-The Geo experiment uses eight country facts with Spanish question templates, including countries with multiple IANA time-zone identifiers. It generates 112 training examples and evaluates 8 seen and 24 held-out-template prompts. The result file records every response, exact match, time, seed, parameter count and corpus hash. This is a factual-memory and paraphrase experiment, not a general-purpose chatbot. A lookup table is a stronger practical baseline for this specific task.
+The answer is generated from learned weights, without querying the dataset, a search engine or a remote API.
 
-`python experiments/train_geo.py --steps 1100 --seed 42` writes `runs/geo/{corpus.txt,geo.pt,results.json}`. The trained weights can be regenerated locally; no checkpoint is embedded in the source tree. A [historical local prototype run](results/geo-prototype.json) using the identical core achieved 8/8 exact matches on seen prompts and 10/24 on held-out templates (54,912 parameters; 7,308 training bytes; 21.99 s on 3 CPU threads). All responses, including failures, are recorded. These numbers are not a CI result and do not establish factual reliability.
-
-## Local API
+For optional local OpenAI-style HTTP inference, install the API extra and start the server after training:
 
 ```bash
+python -m pip install -e ".[api]"
 python -m uvicorn lineslm.api:app_factory --factory --host 127.0.0.1 --port 8000
 ```
 
-```python
-from openai import OpenAI
+Use model ID `25lineslm-geo` with `POST /v1/chat/completions`, a single user message, temperature 0 and a maximum of 64 generated bytes. The local adapter supports a limited, non-streaming subset of the OpenAI API and does not call OpenAI.
 
-client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="local")
-response = client.chat.completions.create(
-    model="25lineslm-geo",
-    messages=[{"role": "user", "content": "Capital de España?"}],
-    temperature=0,
-    max_tokens=64,
-)
-print(response.choices[0].message.content)
-```
+## 4. Experimental results
 
-Target output format: `Madrid|+34|Europe/Madrid,Africa/Ceuta,Atlantic/Canary`. Actual output depends on the checkpoint. The adapter implements GET /v1/models and POST /v1/chat/completions (single user message, greedy, non-streaming). max_tokens counts bytes; the API does not provide authentication, conversation memory, tools or factual verification. Keep it bound to loopback. It does not call OpenAI.
+[Recorded prototype run](results/geo-prototype.json), before repository packaging:
 
-## Project layout
+| Metric | Result |
+|---|---:|
+| Training time (3 CPU threads) | 21.99 s |
+| Exact match on seen questions | 8/8 (100%) |
+| Exact match on held-out question templates | 10/24 (41.7%) |
 
-- src/lineslm/core.py — entire 25-line neural core
-- src/lineslm/api.py — local HTTP adapter
-- configs/ — architecture presets
-- datasets/ — source facts and provenance
-- experiments/ — deterministic-seed training and evaluation
-- tests/ — physical line budget, causal mask, learning, API contract
-- docs/ — methodology and design contract
+Exact match requires all fields of the answer to match the reference string. The model learns the training facts but can hallucinate or produce malformed answers on new prompts. It is an educational experiment, not an authoritative geographic service. Timing and scores may vary between runs; reproduce the experiment to obtain your own results.
 
 ## License
 
-MIT for project software; see [LICENSE](LICENSE). See the [dataset card](datasets/geo/README.md) for CC0 and source attribution. The model card documents the intended licensing of project-trained weights. Dependencies retain their own licenses.
+[MIT](LICENSE) for project code. See the [dataset card](datasets/geo/README.md) and [model card](MODEL_CARD.md) for data and model licensing, sources and limitations. Third-party dependencies retain their respective licenses.
