@@ -1,0 +1,43 @@
+{
+  "config": {
+    "d": 96,
+    "h": 4,
+    "n": 2,
+    "c": 800,
+    "f": 2
+  },
+  "seed": 42,
+  "batch": 12,
+  "separator": 62,
+  "threads": 2,
+  "parameters": 251136,
+  "records": 2758,
+  "corpus_bytes": 243297,
+  "corpus_sha256": "1b8ad965aa03a16aec1e8f553e4bacd5068e065c76b35646ab16c1557e10c874",
+  "torch": "2.10.0+cpu",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "cpu": "Intel Xeon Platinum 8573C",
+  "core_git_blob": "31eb1eebe46218be95339842b2147c81ee93a0a2",
+  "embedding_std": 0.1,
+  "optimizer_reset_every": 500,
+  "batching": "randomly sampled length-sorted minibatch with dynamic padding",
+  "answer_only": true,
+  "steps": 6000,
+  "lr_schedule": [
+    {
+      "steps": 2000,
+      "lr": 0.003
+    },
+    {
+      "steps": 2000,
+      "lr": 0.0015
+    },
+    {
+      "steps": 2000,
+      "lr": 0.00075
+    }
+  ],
+  "phase_3_seed": 43,
+  "train_seconds": 174.75904029400135,
+  "continuation_of": "optimized-4000"
+}

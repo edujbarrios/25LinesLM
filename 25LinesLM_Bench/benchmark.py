@@ -79,6 +79,7 @@ def main():
     p.add_argument("--threads", type=int, default=3)
     p.add_argument("--batch", type=int, default=32)
     p.add_argument("--max-new-bytes", type=int, default=768)
+    p.add_argument("--cached", action="store_true", help="Use evaluation-only KV cache after equivalence checks")
     args = p.parse_args()
     torch.set_num_threads(args.threads)
     ck = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
@@ -93,13 +94,17 @@ def main():
             facts[name] = expected
     assert len(facts) == 197
     cases = [("seen" if i == 0 else "held_out", name, template.format(name), answer) for i, template in enumerate([SEEN] + HELD) for name, answer in facts.items()]
-    checks = [SEEN.format(name) for name in ("Spain", "India", "United States", "Nepal")]
-    assert generate_batch(model, checks, 96) == [model.generate(p, steps=96) for p in checks]
+    checks = [SEEN.format(name) for name in ("Spain", "India", "United States", "Nepal", "Japan", "Brazil", "France", "Russia", "Australia", "Canada", "Mexico", "Portugal", "Italy", "Germany", "China", "Ecuador")]
+    decode = generate_batch
+    if args.cached:
+        from cached_bench import cached_generate
+        decode = cached_generate
+    assert decode(model, checks, 96) == [model.generate(p, steps=96) for p in checks]
     rows = []
     start = time.perf_counter()
     for j in range(0, len(cases), args.batch):
         block = cases[j:j+args.batch]
-        outputs = generate_batch(model, [c[2] for c in block], args.max_new_bytes)
+        outputs = decode(model, [c[2] for c in block], args.max_new_bytes)
         rows.extend(dict(split=c[0], country=c[1], prompt=c[2], expected=c[3], output=o, **score(c[3], o)) for c, o in zip(block, outputs))
         print(f"{len(rows)}/{len(cases)}", flush=True)
     elapsed = time.perf_counter() - start
@@ -114,7 +119,7 @@ def main():
                   corpus_sha256=hashlib.sha256(corpus).hexdigest(), checkpoint_sha256=hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
                   torch=torch.__version__, platform=platform.platform(), threads=args.threads, batch=args.batch, max_new_bytes=args.max_new_bytes,
                   evaluation_seconds=elapsed, peak_process_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                  decoding_equivalence_checks=len(checks), summary=summary)
+                  decoding_equivalence_checks=len(checks), cached=args.cached, summary=summary)
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "summary.json").write_text(json.dumps(result, indent=2)+"\n")
     with (args.output / "predictions.csv").open("w", encoding="utf-8", newline="") as f:

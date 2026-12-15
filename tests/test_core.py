@@ -34,3 +34,10 @@ def test_training_reduces_loss_and_generates():
     assert loss() < before * .2
     assert model.generate("abc>", steps=4) == "def"
     assert all(p.device.type == "cpu" for p in model.parameters())
+
+def test_variable_length_answer_only_training():
+    torch.manual_seed(7)
+    model = LM(d=16, h=2, n=1, c=32, f=2)
+    model.fit(["a>x\n", "longer>yes\n"], steps=160, batch=2, lr=.01, separator=ord(">"))
+    assert model.generate("a>", steps=4) == "x"
+    assert model.generate("longer>", steps=4) == "yes"

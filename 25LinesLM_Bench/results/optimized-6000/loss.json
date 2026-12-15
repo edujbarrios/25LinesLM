@@ -1,0 +1,35 @@
+{
+  "torch": "2.10.0+cpu",
+  "random_seed": 42,
+  "threads": 2,
+  "metrics": {
+    "random": {
+      "train": {
+        "answer_bytes": 164094,
+        "nll_nats_per_byte": 6.040382376048084,
+        "bits_per_byte": 8.714429698997666,
+        "byte_perplexity": 420.0536226264689
+      },
+      "held_out": {
+        "answer_bytes": 35163,
+        "nll_nats_per_byte": 6.050485473455764,
+        "bits_per_byte": 8.729005387525342,
+        "byte_perplexity": 424.31897564961184
+      }
+    },
+    "trained": {
+      "train": {
+        "answer_bytes": 164094,
+        "nll_nats_per_byte": 0.21264993149321748,
+        "bits_per_byte": 0.30678900161064265,
+        "byte_perplexity": 1.2369515576570598
+      },
+      "held_out": {
+        "answer_bytes": 35163,
+        "nll_nats_per_byte": 0.5487570048660032,
+        "bits_per_byte": 0.7916890095732636,
+        "byte_perplexity": 1.731099931215533
+      }
+    }
+  }
+}

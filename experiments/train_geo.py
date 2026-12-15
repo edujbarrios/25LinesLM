@@ -31,9 +31,9 @@ HELD_OUT = ["Tell me about {} >","Which code does {} use? >","Capital and time z
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--steps", type=int, default=4000)
-    parser.add_argument("--threads", type=int, default=3)
+    parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--batch", type=int, default=4)
+    parser.add_argument("--batch", type=int, default=12)
     parser.add_argument("--lr", type=float, default=.003)
     parser.add_argument("--eval-countries", type=int, default=8, help="0 evaluates every country; default is an 8-country smoke subset")
     parser.add_argument("--max-new-bytes", type=int, default=768)
@@ -54,13 +54,22 @@ def main():
     torch.set_num_threads(args.threads)
     model = LM(**config).cpu()
     start = time.perf_counter()
-    model.fit(records, steps=args.steps, batch=args.batch, lr=args.lr)
+    # Each 500-step phase starts a fresh AdamW optimizer. Only the weights persist.
+    # The 6000-step comparison uses a separately seeded third phase.
+    phases = []
+    for offset in range(0, args.steps, 500):
+        if offset == 4000:
+            torch.manual_seed(args.seed + 1)
+        rate = args.lr * (1 if offset < 2000 else .5 if offset < 4000 else .25)
+        count = min(500, args.steps - offset)
+        model.fit(records, steps=count, batch=args.batch, lr=rate, separator=ord(">"))
+        phases.append({"start_step": offset + 1, "steps": count, "lr": rate})
     elapsed = time.perf_counter() - start
     model.eval()
     torch.save({"config": config, "state_dict": model.state_dict()}, args.output / "geo.pt")
     result = {
         "dataset_language": "en", "dataset_version": "geo-world-v1", "offset_reference_dates": ["2026-01-15", "2026-07-15"], "max_new_bytes": args.max_new_bytes, "config": config, "seed": args.seed, "steps": args.steps, "batch": args.batch,
-        "lr": args.lr, "threads": args.threads, "parameters": sum(p.numel() for p in model.parameters()),
+        "lr": args.lr, "phases": phases, "optimizer_reset_every": 500, "answer_separator": 62, "phase_3_seed": args.seed + 1 if args.steps > 4000 else None, "threads": args.threads, "parameters": sum(p.numel() for p in model.parameters()),
         "train_seconds": elapsed, "records": len(records), "corpus_bytes": len(corpus),
         "corpus_sha256": hashlib.sha256(corpus).hexdigest(),
         "torch": torch.__version__, "platform": platform.platform(), "splits": {},
