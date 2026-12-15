@@ -27,7 +27,7 @@ Each JSON value contains three pipe-separated fields: capital(s), calling code a
 
 Offsets are evaluated on January 15 and July 15, 2026, at 12:00 UTC. When the offsets differ, both are shown in that order; otherwise one is shown. A group can contain several zones with identical offset pairs. These are snapshots, not a live clock or exhaustive daylight-saving rules. See the [dataset card](datasets/geo/README.md) for sources, scope, schema, licensing and regeneration.
 
-The [training script](experiments/train_geo.py) produces 14 question templates per country, using the same full answer after the > separator:
+The [training script](experiments/train_geo.py) produces 34 question templates per country (14 original plus 20 additional paraphrases), using the same full answer after the > separator:
 
 ```text
 Capital of Spain? >Madrid|+34|UTC+01:00/UTC+02:00:Africa/Ceuta,Europe/Madrid;UTC+00:00/UTC+01:00:Atlantic/Canary
@@ -38,11 +38,12 @@ What is the capital of India? >New Delhi|+91|UTC+05:30:Asia/Kolkata
 |---|---:|
 | Country/entity profiles | 197 |
 | Country-to-zone assignments | 353 |
-| Training records | 2,758 |
-| Training corpus | 243,297 bytes |
-| Longest training record | 800 bytes |
+| Training records | 6,698 |
+| Training corpus | 635,161 bytes |
+| Longest training record | 818 bytes |
 | Seen evaluation prompts available | 197 |
 | Held-out wording prompts available | 591 |
+| Additional wording test prompts | 591 |
 
 ## 2. Train on CPU
 
@@ -64,17 +65,17 @@ On macOS, use the standard PyTorch distribution if a CPU-index wheel is unavaila
 | Setting | Default |
 |---|---:|
 | Embedding dimension / heads / blocks | 96 / 4 / 2 |
-| Context / FFN expansion | 800 bytes / 2 |
-| Trainable parameters | 251,136 |
-| Steps / batch size | 4,000 / 12 |
-| Learning rate / seed / CPU threads | 0.003 → 0.0015 / 42 / 2 |
+| Context / FFN expansion | 832 bytes / 2 |
+| Trainable parameters | 254,208 |
+| Steps / batch size | 5,000 / 16 |
+| Learning rate / seed / CPU threads | 0.003 → 0.0015 → 0.00075 / 42 / 3 |
 | Embedding initialization | Normal, std 0.1 |
 | Objective | Answer-only next-byte prediction |
 
-The model starts from random weights. Smaller embedding initialization stabilizes tied output logits, length-bucketed batches avoid padding every record to 800 bytes, and cross-entropy supervises only the answer bytes and terminating newline. AdamW is reset every 500 steps, with learning rate 0.003 for the first 2,000 steps and 0.0015 for the next 2,000. The full neural core remains 25 physical lines. The selected configuration is the best of the two optimized training budgets evaluated on this benchmark, not a globally optimal configuration.
+The augmented profile starts from random weights and uses the same 25-line core: length-bucketed dynamic padding, small random embeddings, answer-only loss and AdamW. Training uses 34 English templates per country, batch 16 and context 832, with AdamW reset every 500 steps. Learning rates are 0.003 for steps 1–2,000, 0.0015 for 2,001–4,000 and 0.00075 for 4,001–5,000. The 5,000-step checkpoint was selected using the existing 788-prompt benchmark. The original 14-template profile remains available via `--profile original`.
 
 ```bash
-python experiments/train_geo.py --steps 4000 --batch 12 --threads 2
+python experiments/train_geo.py --profile augmented --steps 5000 --batch 16 --threads 3
 # Evaluate every country (slower):
 python experiments/train_geo.py --eval-countries 0
 ```
@@ -144,39 +145,54 @@ Actual output depends on the trained checkpoint. The adapter exposes `GET /v1/mo
 
 ## Final benchmark
 
-The selected 4,000-step checkpoint was evaluated again on CPU using the repository's original (non-cached) evaluator, all 197 country profiles and 788 greedy prompts. The repeated run produced **identical predictions for all 788 prompts** (matching CSV SHA-256). Sixteen direct-core decoding checks also passed.
+The selected augmented 5,000-step checkpoint was trained from scratch on CPU and evaluated using the original non-cached evaluator. All 197 countries remain in training; the 788 benchmark prompts are unchanged and the 591 held-out prompts are excluded from training. Sixteen direct-core decoding checks passed.
+
+**Exact full-profile accuracy improved from 54.57% (430/788) to 76.27% (601/788), a gain of 21.70 percentage points.** Held-out wording improved from 44.50% to 70.39%, with only 1.22% more trainable parameters.
 
 | Metric | Seen (197) | Held-out wording (591) | Overall (788) |
 |---|---:|---:|---:|
-| Exact full profile | 167/197 (84.77%) | 263/591 (44.50%) | 430/788 (54.57%) |
-| Capital | 177/197 (89.85%) | 320/591 (54.15%) | 497/788 (63.07%) |
-| Calling code | 177/197 (89.85%) | 331/591 (56.01%) | 508/788 (64.47%) |
-| IANA zone set | 172/197 (87.31%) | 308/591 (52.12%) | 480/788 (60.91%) |
-| UTC offset-pair set | 179/197 (90.86%) | 355/591 (60.07%) | 534/788 (67.77%) |
-| Zone-to-offset mapping | 172/197 (87.31%) | 302/591 (51.10%) | 474/788 (60.15%) |
-| Syntactically valid profile | 194/197 (98.48%) | 550/591 (93.06%) | 744/788 (94.42%) |
+| Exact full profile | 185/197 (93.91%) | 416/591 (70.39%) | 601/788 (76.27%) |
+| Capital | 192/197 (97.46%) | 446/591 (75.47%) | 638/788 (80.96%) |
+| Calling code | 192/197 (97.46%) | 453/591 (76.65%) | 645/788 (81.85%) |
+| IANA zone set | 185/197 (93.91%) | 426/591 (72.08%) | 611/788 (77.54%) |
+| UTC offset-pair set | 187/197 (94.92%) | 446/591 (75.47%) | 633/788 (80.33%) |
+| Zone-to-offset mapping | 185/197 (93.91%) | 423/591 (71.57%) | 608/788 (77.16%) |
+| Syntactically valid profile | 194/197 (98.48%) | 564/591 (95.43%) | 758/788 (96.19%) |
 
 | Training and evaluation | Measured value |
 |---|---:|
-| Trainable parameters | 251,136 |
-| Training time (2 CPU threads; original selected run) | 115.56 s |
-| Final benchmark time (3 CPU threads) | 13.29 s |
-| Benchmark peak process RSS | 319.53 MiB |
-| Training answer-byte loss | 0.2757 nats/byte |
-| Held-out answer-byte loss | 0.5389 nats/byte |
-| Held-out byte perplexity | 1.7141 |
+| Trainable parameters | 254,208 |
+| CPU training time (3 threads) | 259.25 s |
+| Full benchmark time (3 threads) | 33.51 s |
+| Benchmark peak process RSS | 332.05 MiB |
+| Training answer-byte loss | 0.2395 nats/byte |
+| Held-out answer-byte loss | 0.3316 nats/byte |
+| Held-out byte perplexity | 1.3933 |
 | Core implementation | 25 physical lines |
 
-See [final benchmark metrics](25LinesLM_Bench/results/final/summary.json), [training metadata](25LinesLM_Bench/results/optimized-4000/training.json), [loss results](25LinesLM_Bench/results/optimized-4000/loss.json) and the [benchmark documentation](25LinesLM_Bench/README.md) for historical comparisons and the full protocol.
+### Additional wording test
 
-All countries appear in training. Held-out questions test new wording, not unseen facts; the same split was previously used to select the training budget. This is a reproducibility check, not an independent test. The model still makes factual errors.
+Three additional templates (591 prompts) were fixed before this training experiment and not used for checkpoint selection. Both checkpoints were evaluated on these new prompts, using the same scoring rules. Exact accuracy improved from **0/591 to 227/591 (38.41%)**.
 
-Reproduce the training and complete evaluation (which writes every prediction to CSV):
+| Metric | Previous checkpoint | Augmented checkpoint |
+|---|---:|---:|
+| Exact full profile | 0/591 (0.00%) | 227/591 (38.41%) |
+| Capital | 3/591 (0.51%) | 285/591 (48.22%) |
+| Calling code | 15/591 (2.54%) | 293/591 (49.58%) |
+| IANA zone set | 0/591 (0.00%) | 251/591 (42.47%) |
+| UTC offset-pair set | 46/591 (7.78%) | 303/591 (51.27%) |
+| Zone-to-offset mapping | 0/591 (0.00%) | 248/591 (41.96%) |
+| Syntactically valid profile | 362/591 (61.25%) | 536/591 (90.69%) |
+
+The model still makes factual errors, especially on unfamiliar phrasing and long profiles. The 788-prompt benchmark is a selection set, not an independent test; the additional test is independent of checkpoint selection but still uses countries seen during training. Results represent one training seed, not a multi-seed average.
+
+See [benchmark documentation](25LinesLM_Bench/README.md), [training metadata](25LinesLM_Bench/results/augmented-5000/training.json), [final results](25LinesLM_Bench/results/augmented-5000/summary.json), [loss results](25LinesLM_Bench/results/augmented-5000/loss.json) and [additional wording test](25LinesLM_Bench/results/augmented-5000/blind.json).
 
 ```bash
-python experiments/train_geo.py --steps 4000 --batch 12 --threads 2
+python experiments/train_geo.py --profile augmented --steps 5000 --batch 16 --threads 3
 python 25LinesLM_Bench/benchmark.py --output runs/bench
-python 25LinesLM_Bench/loss.py --output runs/bench/loss.json
+python 25LinesLM_Bench/loss.py --output runs/bench/loss.json --threads 3
+python 25LinesLM_Bench/blind_bench.py --checkpoint runs/geo/geo.pt --corpus runs/geo/corpus.txt --output runs/blind
 ```
 
 ## License

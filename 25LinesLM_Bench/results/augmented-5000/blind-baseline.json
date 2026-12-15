@@ -1,0 +1,55 @@
+{
+  "checkpoint_sha256": "a0b2ab0e4e70d1ce165e69673d66c46ae97deaed07d68090b49045f6050727de",
+  "corpus_sha256": "1b8ad965aa03a16aec1e8f553e4bacd5068e065c76b35646ab16c1557e10c874",
+  "templates": [
+    "Could you give me a geographic profile for {}? >",
+    "List the capital city, dialing prefix and local time zones for {} >",
+    "For {}, provide the main geographic facts >"
+  ],
+  "torch": "2.10.0+cpu",
+  "threads": 1,
+  "evaluation_seconds": 8.88336273799996,
+  "summary": {
+    "total": 591,
+    "exact": 0,
+    "capital": 3,
+    "calling_code": 15,
+    "zones": 0,
+    "offsets": 46,
+    "zone_offset_pairs": 0,
+    "valid_format": 362
+  },
+  "per_template": {
+    "Could you give me a geographic profile for {}? >": {
+      "total": 197,
+      "exact": 0,
+      "capital": 1,
+      "calling_code": 5,
+      "zones": 0,
+      "offsets": 13,
+      "zone_offset_pairs": 0,
+      "valid_format": 138
+    },
+    "List the capital city, dialing prefix and local time zones for {} >": {
+      "total": 197,
+      "exact": 0,
+      "capital": 1,
+      "calling_code": 9,
+      "zones": 0,
+      "offsets": 11,
+      "zone_offset_pairs": 0,
+      "valid_format": 72
+    },
+    "For {}, provide the main geographic facts >": {
+      "total": 197,
+      "exact": 0,
+      "capital": 1,
+      "calling_code": 1,
+      "zones": 0,
+      "offsets": 22,
+      "zone_offset_pairs": 0,
+      "valid_format": 152
+    }
+  },
+  "predictions_sha256": "f45bb6f4dd003e8a85d187b31e56ff6fa5441d193cef9e2edb5cbab4c4c94a81"
+}

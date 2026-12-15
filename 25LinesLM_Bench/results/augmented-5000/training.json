@@ -1,0 +1,69 @@
+{
+  "config": {
+    "d": 96,
+    "h": 4,
+    "n": 2,
+    "c": 832,
+    "f": 2
+  },
+  "seed": 42,
+  "steps": 5000,
+  "batch": 16,
+  "threads": 3,
+  "parameters": 254208,
+  "records": 6698,
+  "templates": 34,
+  "corpus_bytes": 635161,
+  "corpus_sha256": "6e6a80e1da0a72be0ad9f5cd33f5789f830a5a9d7510d8773caad0dd4c20a014",
+  "train_seconds": 259.2490668460023,
+  "torch": "2.10.0+cpu",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "learning_rate_schedule": [
+    0.003,
+    0.0015,
+    0.00075
+  ],
+  "phase_steps": [
+    2000,
+    2000,
+    1000
+  ],
+  "optimizer_reset_every": 500,
+  "answer_separator": 62,
+  "core_git_blob": "31eb1eebe46218be95339842b2147c81ee93a0a2",
+  "random_initialization": true,
+  "selection": [
+    {
+      "steps": 2000,
+      "seen_exact": 77,
+      "held_out_exact": 151,
+      "all_exact": 228,
+      "capital_correct": 356,
+      "train_seconds": 102.80068566200134
+    },
+    {
+      "steps": 3000,
+      "seen_exact": 155,
+      "held_out_exact": 324,
+      "all_exact": 479,
+      "capital_correct": 536,
+      "train_seconds": 161.26469498900224
+    },
+    {
+      "steps": 4000,
+      "seen_exact": 149,
+      "held_out_exact": 287,
+      "all_exact": 436,
+      "capital_correct": 495,
+      "train_seconds": 230.08044704500207
+    },
+    {
+      "steps": 5000,
+      "seen_exact": 185,
+      "held_out_exact": 416,
+      "all_exact": 601,
+      "capital_correct": 638,
+      "train_seconds": 259.2490668460023
+    }
+  ]
+}

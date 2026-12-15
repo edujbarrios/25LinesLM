@@ -25,6 +25,6 @@ python -m pip install pytz==2026.2
 python datasets/geo/build_dataset.py
 ```
 
-The training script generates 14 English templates per entity (2,758 training examples). Three different templates per entity provide 591 potential held-out prompts, and one seen template provides 197 recall prompts. The default experiment evaluates an eight-country subset to limit CPU cost; use --eval-countries 0 for full evaluation. Same facts in both splits; this tests wording, not unseen countries.
+The default augmented profile generates 34 English templates per entity (6,698 training examples). The original 14-template corpus (2,758 training examples) remains reproducible with `--profile original`. Three different templates per entity provide 591 potential held-out prompts, and one seen template provides 197 recall prompts. An additional three templates (591 prompts) are reserved for the additional wording test, excluded from training and checkpoint selection. The default experiment evaluates an eight-country subset to limit CPU cost; use --eval-countries 0 for full evaluation. Same facts across all splits; this tests wording, not unseen countries.
 
-The snapshot has 353 country-to-zone assignments (including the Kosovo proxy), 243,297 UTF-8 training bytes, and a longest training record of 800 bytes including the newline. Not an authoritative geographic or timekeeping reference.
+The snapshot has 353 country-to-zone assignments (including the Kosovo proxy), 635,161 UTF-8 training bytes in the augmented profile, and a longest training record of 818 bytes (original profile: 243,297 bytes and 800-byte longest record) including the newline. Not an authoritative geographic or timekeeping reference.

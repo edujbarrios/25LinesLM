@@ -2,7 +2,7 @@ import json
 import re
 from pathlib import Path
 
-from experiments.train_geo import TRAIN, HELD_OUT
+from experiments.train_geo import TRAIN, HELD_OUT, EXTRA, BLIND
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,3 +31,17 @@ def test_world_geo_snapshot():
     assert count == 353
     assert "UTC+05:45:Asia/Kathmandu" in facts["Nepal"]
     assert "UTC+00:00/UTC+01:00:Atlantic/Canary" in facts["Spain"]
+
+
+def test_augmented_geo_corpus():
+    import hashlib
+    facts = json.loads((ROOT / "datasets/geo/facts.json").read_text(encoding="utf-8"))
+    config = json.loads((ROOT / "configs/geo-augmented.json").read_text())
+    records = [t.format(name) + value + "\n" for templates in (TRAIN, EXTRA) for name, value in facts.items() for t in templates]
+    assert len(set(TRAIN + EXTRA)) == 34
+    assert not set(TRAIN + EXTRA) & set(HELD_OUT + BLIND)
+    assert len(records) == 6698
+    assert len("".join(records).encode()) == 635161
+    assert hashlib.sha256("".join(records).encode()).hexdigest() == "6e6a80e1da0a72be0ad9f5cd33f5789f830a5a9d7510d8773caad0dd4c20a014"
+    assert max(len(r.encode()) for r in records) == 818
+    assert all(len(r.encode()) <= config["c"] + 1 for r in records)
