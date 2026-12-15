@@ -1,0 +1,58 @@
+{
+  "config": {
+    "d": 48,
+    "h": 4,
+    "n": 2,
+    "c": 800,
+    "f": 2
+  },
+  "parameters": 88704,
+  "corpus_sha256": "1b8ad965aa03a16aec1e8f553e4bacd5068e065c76b35646ab16c1557e10c874",
+  "checkpoint_sha256": "7e599e447b6b9d1c6a3d841de299c896a7b1bce26fa1794c470c9ab15e1402cb",
+  "torch": "2.10.0+cpu",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "threads": 3,
+  "batch": 32,
+  "max_new_bytes": 768,
+  "evaluation_seconds": 147.32292804899953,
+  "peak_process_rss_kib": 379488,
+  "decoding_equivalence_checks": 4,
+  "summary": {
+    "seen": {
+      "total": 197,
+      "exact": 0,
+      "capital": 0,
+      "calling_code": 1,
+      "zones": 0,
+      "offsets": 12,
+      "zone_offset_pairs": 0,
+      "valid_format": 156,
+      "mean_zone_recall": 0,
+      "mean_zone_precision": 0
+    },
+    "held_out": {
+      "total": 591,
+      "exact": 0,
+      "capital": 0,
+      "calling_code": 12,
+      "zones": 0,
+      "offsets": 37,
+      "zone_offset_pairs": 0,
+      "valid_format": 512,
+      "mean_zone_recall": 0,
+      "mean_zone_precision": 0
+    },
+    "all": {
+      "total": 788,
+      "exact": 0,
+      "capital": 0,
+      "calling_code": 13,
+      "zones": 0,
+      "offsets": 49,
+      "zone_offset_pairs": 0,
+      "valid_format": 668,
+      "mean_zone_recall": 0,
+      "mean_zone_precision": 0
+    }
+  }
+}

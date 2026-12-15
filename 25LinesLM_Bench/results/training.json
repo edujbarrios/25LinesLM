@@ -1,0 +1,42 @@
+{
+  "dataset_language": "en",
+  "dataset_version": "geo-world-v1",
+  "offset_reference_dates": [
+    "2026-01-15",
+    "2026-07-15"
+  ],
+  "max_new_bytes": 768,
+  "config": {
+    "d": 48,
+    "h": 4,
+    "n": 2,
+    "c": 800,
+    "f": 2
+  },
+  "seed": 42,
+  "steps": 4000,
+  "batch": 4,
+  "lr": 0.003,
+  "threads": 3,
+  "parameters": 88704,
+  "train_seconds": 241.667947411,
+  "records": 2758,
+  "corpus_bytes": 243297,
+  "corpus_sha256": "1b8ad965aa03a16aec1e8f553e4bacd5068e065c76b35646ab16c1557e10c874",
+  "torch": "2.15.0+cpu",
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "github_commit": "68d980f094653ebf4f9a02c3e181a083db1e05b9",
+  "workflow_run": "https://github.com/edujbarrios/25LinesLM/actions/runs/49533977112",
+  "artifact": "https://github.com/edujbarrios/25LinesLM/actions/runs/49533977112/artifacts/16876927602",
+  "artifact_sha256": "101def75bb9f105e93d5ae77c75471f22b20e2128d5b4eec68af13113074491c",
+  "initial_evaluation": {
+    "seen": {
+      "correct": 0,
+      "total": 8
+    },
+    "held_out": {
+      "correct": 0,
+      "total": 24
+    }
+  }
+}

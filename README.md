@@ -140,9 +140,49 @@ Madrid|+34|UTC+01:00/UTC+02:00:Africa/Ceuta,Europe/Madrid;UTC+00:00/UTC+01:00:At
 
 Actual output depends on the trained checkpoint. The adapter exposes `GET /v1/models` and `POST /v1/chat/completions`, supporting a single user message, greedy generation and non-streaming responses. `max_tokens` counts UTF-8 bytes; use up to 768 for long country profiles. The SDK connects only to the local server: no OpenAI account or real API key is required. The server has no authentication and should remain bound to loopback.
 
-## 4. Results and limitations
+## Benchmark
 
-Run the experiment to obtain fresh results for the worldwide dataset. No accuracy or runtime is claimed for this version until measured. Training and evaluation cost increase with context length; the original small-dataset results do not apply. This is an experimental factual-memory task, not a reliable geographic service.
+The worldwide model was trained from random initialization on CPU in a [completed GitHub Actions run](https://github.com/edujbarrios/25LinesLM/actions/runs/49533977112) and its checkpoint was evaluated on **all 788 prompts** (197 seen, 591 held-out wording; all 197 country profiles are represented in training). The complete methodology, scripts, recorded metrics and representative raw predictions are in [25LinesLM_Bench](25LinesLM_Bench/README.md).
+
+| Training / evaluation | Measured value |
+|---|---:|
+| Trainable parameters | 88,704 |
+| Training records | 2,758 |
+| CPU training time (3 threads) | 241.67 s |
+| Full benchmark time (3 threads) | 147.32 s |
+| Benchmark peak process RSS (Linux) | 370.59 MiB |
+| Core implementation | 25 physical lines |
+
+| Metric | Seen (197) | Held-out wording (591) | Overall (788) |
+|---|---:|---:|---:|
+| Exact full profile | 0/197 (0.00%) | 0/591 (0.00%) | 0/788 (0.00%) |
+| Capital | 0/197 (0.00%) | 0/591 (0.00%) | 0/788 (0.00%) |
+| Calling code | 1/197 (0.51%) | 12/591 (2.03%) | 13/788 (1.65%) |
+| IANA zone set | 0/197 (0.00%) | 0/591 (0.00%) | 0/788 (0.00%) |
+| UTC offset-pair set | 12/197 (6.09%) | 37/591 (6.26%) | 49/788 (6.22%) |
+| Zone-to-offset mapping | 0/197 (0.00%) | 0/591 (0.00%) | 0/788 (0.00%) |
+| Syntactically valid profile | 156/197 (79.19%) | 512/591 (86.63%) | 668/788 (84.77%) |
+
+| Answer-byte metric | Random initialization | Trained checkpoint |
+|---|---:|---:|
+| Training loss (nats/byte) | 31.9166 | 1.3389 |
+| Held-out wording loss (nats/byte) | 31.9734 | 1.4450 |
+| Training byte perplexity | 7.2644e13 | 3.8148 |
+| Held-out wording byte perplexity | 7.6887e13 | 4.2420 |
+| Held-out bits per byte | 46.1278 | 2.0847 |
+
+Teacher-forced loss supplies the reference preceding bytes, unlike free generation. Although the trained model predicts the corpus structure substantially better than a randomly initialized model, **it did not generate any complete correct profile**. An example of its actual output for `Capital of Spain? >` is:
+
+```text
+Ballllla|+22221|UTC+00:00:Africa/Baranara
+```
+
+This is a failed baseline, not a production-ready geography service. Reproduce the benchmark after training:
+
+```bash
+python 25LinesLM_Bench/benchmark.py --output runs/bench
+python 25LinesLM_Bench/loss.py --output runs/bench/loss.json
+```
 
 ## License
 

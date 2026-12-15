@@ -1,0 +1,76 @@
+{
+  "cpu": "Intel Xeon Platinum 8573C (evaluation host)",
+  "raw_predictions_csv_sha256": "86a243a139b5a1adf046c127953852029b5d9417ddeb1121f970bd3153e7f791",
+  "per_template": {
+    "Capital of {}? >": {
+      "total": 197,
+      "exact": 0,
+      "capital": 0,
+      "calling_code": 1,
+      "zones": 0,
+      "offsets": 12,
+      "zone_offset_pairs": 0,
+      "valid_format": 156,
+      "mean_zone_recall": 0,
+      "mean_zone_precision": 0
+    },
+    "Tell me about {} >": {
+      "total": 197,
+      "exact": 0,
+      "capital": 0,
+      "calling_code": 3,
+      "zones": 0,
+      "offsets": 18,
+      "zone_offset_pairs": 0,
+      "valid_format": 181,
+      "mean_zone_recall": 0,
+      "mean_zone_precision": 0
+    },
+    "Which code does {} use? >": {
+      "total": 197,
+      "exact": 0,
+      "capital": 0,
+      "calling_code": 2,
+      "zones": 0,
+      "offsets": 12,
+      "zone_offset_pairs": 0,
+      "valid_format": 168,
+      "mean_zone_recall": 0,
+      "mean_zone_precision": 0
+    },
+    "Capital and time zones of {} >": {
+      "total": 197,
+      "exact": 0,
+      "capital": 0,
+      "calling_code": 7,
+      "zones": 0,
+      "offsets": 7,
+      "zone_offset_pairs": 0,
+      "valid_format": 163,
+      "mean_zone_recall": 0,
+      "mean_zone_precision": 0
+    }
+  },
+  "examples": [
+    {
+      "prompt": "Capital of India? >",
+      "expected": "New Delhi|+91|UTC+05:30:Asia/Kolkata",
+      "output": "Barararada|+221|UTC+01:00:Africa/Baranara"
+    },
+    {
+      "prompt": "Capital of Japan? >",
+      "expected": "Tokyo|+81|UTC+09:00:Asia/Tokyo",
+      "output": "Khamalal|+250|UTC+02:00:Africa/Kangara"
+    },
+    {
+      "prompt": "Capital of Spain? >",
+      "expected": "Madrid|+34|UTC+01:00/UTC+02:00:Africa/Ceuta,Europe/Madrid;UTC+00:00/UTC+01:00:Atlantic/Canary",
+      "output": "Ballllla|+22221|UTC+00:00:Africa/Baranara"
+    },
+    {
+      "prompt": "Tell me about Nepal >",
+      "expected": "Kathmandu|+977|UTC+05:45:Asia/Kathmandu",
+      "output": "Balllanda Paman|+96|UTC+07:00:Asia/Kanailaila"
+    }
+  ]
+}
